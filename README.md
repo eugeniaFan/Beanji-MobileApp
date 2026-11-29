@@ -7,10 +7,12 @@
 ![Dependencies](https://img.shields.io/badge/Dependencies-none-brightgreen)
 ![Persistence](https://img.shields.io/badge/Persistence-SwiftData-6E5AE6)
 ![Localization](https://img.shields.io/badge/Localization-EN%20%7C%20DE-2EA44F)
+![Status](https://img.shields.io/badge/status-archived-lightgrey)
 
 Beanji is a local-first iOS plant-care application for people who want a simple overview of their plants and recurring care routines. It combines an offline plant catalog with personal care schedules and persistent watering history.
 
-> **Project status:** This repository represents the stable public foundation of an app that is still being developed toward production. The portfolio catalog is intentionally limited to three example plants.
+> **Project status: Archived – portfolio project.**
+> Beanji is no longer in active development. This repository is published as a portfolio piece to show architecture, testing, and code quality. No further features, fixes, or releases are planned. The catalog is intentionally limited to three example plants.
 
 
 ## Features
@@ -50,7 +52,7 @@ Key architectural decisions:
 - In-memory repository implementations support previews and focused tests.
 - Shared domain logic calculates watering and fertilizing schedules independently from SwiftUI.
 - Completing a watering task updates the plant and persists a care event in one repository operation.
-- Optional remote enrichment remains isolated and is not part of the current app flow.
+- Optional remote enrichment remains isolated and is not part of the app flow.
 
 Personal plants and completed care events are stored locally with SwiftData. The bundled `houseplants.json` catalog uses a Beanji-specific schema and is decoded and validated before its entries reach the UI.
 
@@ -106,7 +108,7 @@ Key icon-only controls and combined care information include localized accessibi
 
 ## Privacy
 
-The current version stores personal plant and care data locally on the device. It does not require an account or backend and does not transmit personal plant data.
+Beanji stores personal plant and care data locally on the device. It does not require an account or backend and does not transmit personal plant data.
 
 ## License
 
