@@ -39,6 +39,7 @@ playground.xcworkspace
 DerivedData/
 *.xcresult
 *.xccoverage
+build/
 
 # Local secrets and environment config
 APIKey.swift

@@ -20,7 +20,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["full sun", "part shade"],
             maintenance: "Low",
             indoor: true,
-            imageUrl: nil,
             careLevel: "Easy",
             description:
                 "Aloe vera is a low-maintenance succulent that needs little water.",
@@ -34,7 +33,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["part shade"],
             maintenance: "Low",
             indoor: true,
-            imageUrl: nil,
             careLevel: "Easy",
             description:
                 "Monstera prefers indirect light and develops large split leaves.",
@@ -48,7 +46,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["full sun"],
             maintenance: "Moderate",
             indoor: true,
-            imageUrl: nil,
             careLevel: "Moderate",
             description:
                 "Basil needs plenty of sunlight and regular watering.",
@@ -62,7 +59,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["full sun"],
             maintenance: "Moderate",
             indoor: false,
-            imageUrl: nil,
             careLevel: "Moderate",
             description:
                 "Tomatoes need direct sunlight, regular watering, and support as they grow.",
@@ -76,7 +72,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["full sun"],
             maintenance: "Low",
             indoor: false,
-            imageUrl: nil,
             careLevel: "Easy",
             description:
                 "Lavender prefers full sun and dry soil and benefits from pruning after flowering.",
@@ -90,7 +85,6 @@ struct PreviewPlantProvider: PlantCatalogRepository {
             sunlight: ["full sun"],
             maintenance: "Low",
             indoor: true,
-            imageUrl: nil,
             careLevel: "Easy",
             description:
                 "Rosemary prefers full sun and well-draining soil. Water after the soil dries.",

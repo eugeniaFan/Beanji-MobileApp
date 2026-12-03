@@ -18,7 +18,6 @@ final class InMemoryUserPlantRepository: UserPlantRepository {
             lastFertilized: Date(),
             wateringIntervalDays: 3,
             fertilizingIntervalDays: 14,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil,
@@ -32,7 +31,6 @@ final class InMemoryUserPlantRepository: UserPlantRepository {
             lastFertilized: Date(),
             wateringIntervalDays: 2,
             fertilizingIntervalDays: 14,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil
@@ -44,7 +42,6 @@ final class InMemoryUserPlantRepository: UserPlantRepository {
             lastFertilized: Date(),
             wateringIntervalDays: 7,
             fertilizingIntervalDays: 30,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil
@@ -56,7 +53,6 @@ final class InMemoryUserPlantRepository: UserPlantRepository {
             lastFertilized: Date(),
             wateringIntervalDays: 5,
             fertilizingIntervalDays: 21,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil
@@ -68,7 +64,6 @@ final class InMemoryUserPlantRepository: UserPlantRepository {
             lastFertilized: Date(),
             wateringIntervalDays: 5,
             fertilizingIntervalDays: 21,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil

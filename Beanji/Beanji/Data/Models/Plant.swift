@@ -26,8 +26,10 @@ class Plant: Identifiable{
     var createdAt: Date
     var notes: String?
     
+    @Attribute(.externalStorage)
     var photoData: Data?
     var location: String? = nil
+    var remindersEnabled: Bool = false
     
     // Saved plants reference shared species metadata.
     @Relationship(inverse: \PlantSpeciesInfo.plant)
@@ -39,11 +41,11 @@ class Plant: Identifiable{
          lastFertilized: Date,
          wateringIntervalDays: Int,
          fertilizingIntervalDays: Int,
-         imageName: String? = nil,
          createdAt: Date,
          notes: String? = nil,
          photoData: Data? = nil,
          location: String? = nil,
+         remindersEnabled: Bool = false,
          speciesInfo: PlantSpeciesInfo? = nil
     ) {
         self.name = name
@@ -56,6 +58,7 @@ class Plant: Identifiable{
         self.notes = notes
         self.photoData = photoData
         self.location = location
+        self.remindersEnabled = remindersEnabled
         self.speciesInfo = speciesInfo
         
     }

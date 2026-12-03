@@ -25,6 +25,14 @@ struct EditPlantView: View {
                     TextField("Location", text: $viewModel.location)
                 }
 
+                Section("Photo") {
+                    PlantPhotoPickerSection(
+                        photoData: viewModel.photoData,
+                        onPick: { viewModel.setPhoto(from: $0) },
+                        onRemove: { viewModel.removePhoto() }
+                    )
+                }
+
                 Section("Care schedule") {
                     Stepper(
                         LocalizedText.waterEveryDays(
@@ -40,6 +48,20 @@ struct EditPlantView: View {
                         value: $viewModel.fertilizingIntervalDays,
                         in: 7 ... 90
                     )
+                }
+
+                Section {
+                    Toggle(
+                        "Watering reminder",
+                        isOn: Binding(
+                            get: { viewModel.remindersEnabled },
+                            set: { isOn in
+                                Task { await viewModel.setRemindersEnabled(isOn) }
+                            }
+                        )
+                    )
+                } footer: {
+                    Text("Reminds you at 9:00 on the day watering is due.")
                 }
 
                 Section("Notes") {

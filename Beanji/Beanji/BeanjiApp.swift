@@ -12,6 +12,9 @@ import SwiftData
 extension EnvironmentValues {
     @Entry var plantCatalog: PlantCatalogRepository = LocalPlantCatalog()
 
+    // Nil outside the app (previews); BeanjiApp injects the notification scheduler.
+    @Entry var reminderScheduler: WateringReminderScheduling? = nil
+
     @Entry var makeUserPlantRepository:
         @MainActor (ModelContext) -> UserPlantRepository = { modelContext in
             SwiftDataUserPlantRepository(modelContext: modelContext)
@@ -25,6 +28,8 @@ extension EnvironmentValues {
 
 @main
 struct BeanjiApp: App {
+    private let reminderScheduler: WateringReminderScheduling
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Plant.self,
@@ -40,9 +45,15 @@ struct BeanjiApp: App {
         }
     }()
 
+    // Created on the main actor, where the scheduler lives.
+    init() {
+        reminderScheduler = UserNotificationWateringReminderScheduler()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(\.reminderScheduler, reminderScheduler)
         }
         .modelContainer(sharedModelContainer)
     }

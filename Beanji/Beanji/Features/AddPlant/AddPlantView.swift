@@ -31,6 +31,14 @@ struct AddPlantView: View {
                     Text("Plant name and species are required.")
                 }
 
+                Section("Photo") {
+                    PlantPhotoPickerSection(
+                        photoData: viewModel.photoData,
+                        onPick: { viewModel.setPhoto(from: $0) },
+                        onRemove: { viewModel.removePhoto() }
+                    )
+                }
+
                 Section("Care schedule") {
                     DatePicker(
                         "Last watered",
@@ -59,6 +67,20 @@ struct AddPlantView: View {
                         value: $viewModel.fertilizingIntervalDays,
                         in: 7 ... 90
                     )
+                }
+
+                Section {
+                    Toggle(
+                        "Watering reminder",
+                        isOn: Binding(
+                            get: { viewModel.remindersEnabled },
+                            set: { isOn in
+                                Task { await viewModel.setRemindersEnabled(isOn) }
+                            }
+                        )
+                    )
+                } footer: {
+                    Text("Reminds you at 9:00 on the day watering is due.")
                 }
 
                 Section("Optional details") {

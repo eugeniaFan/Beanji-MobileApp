@@ -11,6 +11,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.plantCatalog) private var plantCatalog
+    @Environment(\.reminderScheduler) private var reminderScheduler
     @Environment(\.makeUserPlantRepository) private var makeUserPlantRepository
     @Environment(\.makeCareEventRepository) private var makeCareEventRepository
     @State private var allplantsViewModel: AllPlantsViewModel?
@@ -20,7 +21,8 @@ struct ContentView: View {
             CareTasksView(
                 viewModel: CareTasksViewModel(
                     repository: makeUserPlantRepository(modelContext),
-                    careEventRepository: makeCareEventRepository(modelContext)
+                    careEventRepository: makeCareEventRepository(modelContext),
+                    reminderScheduler: reminderScheduler
                 )
             )
             .tabItem {
@@ -39,10 +41,21 @@ struct ContentView: View {
         }
         .task {
             guard allplantsViewModel == nil else { return }
+            let repository = makeUserPlantRepository(modelContext)
             allplantsViewModel = AllPlantsViewModel(
                 catalogService: plantCatalog,
-                repository: makeUserPlantRepository(modelContext)
+                repository: repository,
+                reminderScheduler: reminderScheduler
             )
+
+            // Keeps the planned reminders in line with the stored plants.
+            if let scheduler = reminderScheduler,
+               let plants = try? repository.fetchAllPlants() {
+                await WateringReminderPlanner.reconcile(
+                    plants: plants,
+                    with: scheduler
+                )
+            }
         }
     }
 }

@@ -13,7 +13,6 @@ struct SpeciesImageView: View {
     var width: CGFloat = 160
     var cornerRadius: CGFloat = 18
     var placeholderIcon: String = "leaf.fill"
-    var errorIcon: String = "exclamationmark.triangle"
 
     var body: some View {
         ZStack {
@@ -21,38 +20,6 @@ struct SpeciesImageView: View {
                 Image(imageAssetName)
                     .resizable()
                     .scaledToFill()
-            } else if let urlString = species.imageUrl,
-                let url = URL(string: urlString)
-            {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-
-                    case .failure:
-                        Color.red.opacity(0.2)
-                            .overlay {
-                                Image(systemName: errorIcon)
-                                    .font(.system(size: 48))
-                                    .foregroundStyle(.red.opacity(0.6))
-                            }
-
-                    case .empty:
-                        Color.green.opacity(0.1)
-                        ProgressView()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    @unknown default:
-                        Color.red.opacity(0.2)
-                            .overlay {
-                                Image(systemName: errorIcon)
-                                    .font(.system(size: 48))
-                                    .foregroundStyle(.red.opacity(0.6))
-                            }
-                    }
-                }
             } else {
                 Color.green.opacity(0.1)
                 Image(systemName: placeholderIcon)
@@ -75,7 +42,6 @@ struct SpeciesImageView: View {
         sunlight: nil,
         maintenance: nil,
         indoor: nil,
-        imageUrl: nil,
         careLevel: nil,
         description: nil,
     )

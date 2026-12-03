@@ -38,14 +38,7 @@ struct CareTask: Identifiable {
         referenceDate: Date,
         using calendar: Calendar
     ) -> Int {
-        let referenceDay = calendar.startOfDay(for: referenceDate)
-        let dueDay = calendar.startOfDay(for: dueDate)
-
-        return calendar.dateComponents(
-            [.day],
-            from: referenceDay,
-            to: dueDay
-        ).day ?? 0
+        calendar.careDays(from: referenceDate, to: dueDate)
     }
 
     func isOverdue(

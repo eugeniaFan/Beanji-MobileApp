@@ -66,13 +66,17 @@ extension Plant {
         using calendar: Calendar,
         referenceDate: Date
     ) -> Int {
-        let dueDay = calendar.startOfDay(for: dueDate)
-        let referenceDay = calendar.startOfDay(for: referenceDate)
-        return calendar.dateComponents(
-            [.day],
-            from: referenceDay,
-            to: dueDay
-        ).day ?? 0
+        calendar.careDays(from: referenceDate, to: dueDate)
     }
 }
 
+extension Calendar {
+    // Whole calendar days from one date to another, ignoring the time of day.
+    func careDays(from referenceDate: Date, to dueDate: Date) -> Int {
+        dateComponents(
+            [.day],
+            from: startOfDay(for: referenceDate),
+            to: startOfDay(for: dueDate)
+        ).day ?? 0
+    }
+}

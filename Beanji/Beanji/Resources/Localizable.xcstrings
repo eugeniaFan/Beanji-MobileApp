@@ -350,6 +350,26 @@
         }
       }
     },
+    "Change photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto ändern"
+          }
+        }
+      }
+    },
+    "Choose photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto auswählen"
+          }
+        }
+      }
+    },
     "Completed care tasks could not be loaded." : {
       "localizations" : {
         "de" : {
@@ -981,6 +1001,16 @@
         }
       }
     },
+    "Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto"
+          }
+        }
+      }
+    },
     "Plant" : {
       "localizations" : {
         "de" : {
@@ -1047,6 +1077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Pflanzen konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Remove photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto entfernen"
           }
         }
       }
@@ -1190,6 +1230,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der lokale Katalog muss mindestens eine Pflanze enthalten."
+          }
+        }
+      }
+    },
+    "The photo could not be used." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto konnte nicht verwendet werden."
+          }
+        }
+      }
+    },
+    "The photo is still larger than 1 MB after resizing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto ist auch nach dem Verkleinern größer als 1 MB."
           }
         }
       }
@@ -1340,6 +1400,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was deine Pflanzen als Nächstes brauchen."
+          }
+        }
+      }
+    },
+    "Last Watered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt gegossen"
+          }
+        }
+      }
+    },
+    "Last watered today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute gegossen"
+          }
+        }
+      }
+    },
+    "Last watered yesterday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern gegossen"
+          }
+        }
+      }
+    },
+    "Last watered %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt gegossen am %@"
+          }
+        }
+      }
+    },
+    "Watering reminder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gießerinnerung"
+          }
+        }
+      }
+    },
+    "Reminds you at 9:00 on the day watering is due." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnert dich am Tag des Gießens um 9:00 Uhr."
+          }
+        }
+      }
+    },
+    "Water %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gießen"
+          }
+        }
+      }
+    },
+    "Notifications are turned off for Beanji. Allow them in Settings to get watering reminders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind für Beanji ausgeschaltet. Erlaube sie in den Einstellungen, um Gießerinnerungen zu bekommen."
           }
         }
       }

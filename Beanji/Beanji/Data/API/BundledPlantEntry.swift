@@ -89,7 +89,6 @@ struct BundledPlantEntry: Decodable, Equatable {
             maintenance: nil,
             indoor: isIndoor,
             imageAssetName: imageAssetName,
-            imageUrl: nil,
             careLevel: careDifficulty.displayName,
             description: description
         )
