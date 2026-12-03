@@ -73,13 +73,6 @@ final class SwiftDataUserPlantRepository: UserPlantRepository {
     ) async throws -> Plant {
         do {
             let speciesInfo = try upsertSpeciesInfo(from: species)
-            // Cache remote images so saved plants remain available offline.
-            var photoData: Data? = nil
-            if let imageUrlString = species.imageUrl,
-                let imageUrl = URL(string: imageUrlString)
-            {
-                photoData = try? await URLSession.shared.data(from: imageUrl).0
-            }
             let plant = Plant(
                 name: userPlantName?.isEmpty == false
                     ? userPlantName!
@@ -87,11 +80,11 @@ final class SwiftDataUserPlantRepository: UserPlantRepository {
                 speciesName: species.scientificName,
                 lastWatered: Date(),
                 lastFertilized: Date(),
-                wateringIntervalDays: wateringIntervalDays(from: species),
-                fertilizingIntervalDays: 30,
+                wateringIntervalDays: CareDefaults.wateringIntervalDays(for: species),
+                fertilizingIntervalDays: CareDefaults.fertilizingIntervalDays,
                 createdAt: Date(),
                 notes: nil,
-                photoData: photoData,
+                photoData: nil,
                 location: nil,
                 speciesInfo: speciesInfo
             )
@@ -123,33 +116,6 @@ final class SwiftDataUserPlantRepository: UserPlantRepository {
         let newInfo = PlantSpeciesInfo(from: species)
         modelContext.insert(newInfo)
         return newInfo
-    }
-
-    private func wateringIntervalDays(from species: PlantSpecies) -> Int {
-        guard let value = species.wateringFrequency?.value else {
-            switch species.watering?.lowercased() {
-            case "frequent":
-                return 3
-            case "minimum":
-                return 10
-            case "average":
-                return 7
-            default:
-                return 7
-            }
-        }
-
-        let cleaned =
-            value
-            .replacingOccurrences(of: "\"", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        if cleaned.contains("-") {
-            let firstValue = cleaned.split(separator: "-").first
-            return Int(firstValue ?? "") ?? 7
-        }
-
-        return Int(cleaned) ?? 7
     }
 
     // MARK: - Species Refresh

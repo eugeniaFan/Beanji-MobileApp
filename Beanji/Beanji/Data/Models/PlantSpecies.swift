@@ -20,7 +20,6 @@ struct PlantSpecies: Codable, Identifiable {
     let maintenance: String?
     let indoor: Bool?
     let imageAssetName: String?
-    let imageUrl: String?
     let careLevel: String?
     let description: String?
 
@@ -34,7 +33,6 @@ struct PlantSpecies: Codable, Identifiable {
         maintenance: String?,
         indoor: Bool?,
         imageAssetName: String? = nil,
-        imageUrl: String?,
         careLevel: String?,
         description: String?
     ) {
@@ -47,7 +45,6 @@ struct PlantSpecies: Codable, Identifiable {
         self.maintenance = maintenance
         self.indoor = indoor
         self.imageAssetName = imageAssetName
-        self.imageUrl = imageUrl
         self.careLevel = careLevel
         self.description = description
     }
@@ -62,7 +59,6 @@ struct PlantSpecies: Codable, Identifiable {
         case maintenance
         case indoor
         case imageAssetName
-        case imageUrl
         case careLevel
         case description
     }

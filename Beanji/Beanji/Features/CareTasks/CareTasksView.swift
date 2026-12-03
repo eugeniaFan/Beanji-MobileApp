@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import SwiftData
 import SwiftUI
 
 struct CareTasksView: View {
@@ -169,7 +168,6 @@ struct CareTasksView: View {
             lastFertilized: Date(),
             wateringIntervalDays: 3,
             fertilizingIntervalDays: 30,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil
@@ -187,7 +185,6 @@ struct CareTasksView: View {
             lastFertilized: Date(),
             wateringIntervalDays: 3,
             fertilizingIntervalDays: 30,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil
@@ -205,7 +202,6 @@ struct CareTasksView: View {
             lastFertilized: Date(),
             wateringIntervalDays: 3,
             fertilizingIntervalDays: 30,
-            imageName: nil,
             createdAt: Date(),
             notes: nil,
             photoData: nil

@@ -13,6 +13,7 @@ import Observation
 final class CareTasksViewModel {
     private let repository: UserPlantRepository
     private let careEventRepository: CareEventRepository
+    private let reminderScheduler: WateringReminderScheduling
     private let calendar: Calendar
     private let now: () -> Date
 
@@ -25,11 +26,15 @@ final class CareTasksViewModel {
     init(
         repository: UserPlantRepository,
         careEventRepository: CareEventRepository,
+        reminderScheduler: WateringReminderScheduling? = nil,
         calendar: Calendar = .current,
         now: @escaping () -> Date = { Date() }
     ) {
         self.repository = repository
         self.careEventRepository = careEventRepository
+        // Without a scheduler (previews, tests) reminders stay in memory.
+        self.reminderScheduler = reminderScheduler
+            ?? InMemoryWateringReminderScheduler()
         self.calendar = calendar
         self.now = now
         self.selectedDate = calendar.startOfDay(for: now())
@@ -251,6 +256,13 @@ final class CareTasksViewModel {
                 for: task.plant,
                 dueDate: task.dueDate,
                 completedAt: now()
+            )
+            // The next reminder moves to the new due date.
+            WateringReminderPlanner.update(
+                for: task.plant,
+                with: reminderScheduler,
+                now: now(),
+                calendar: calendar
             )
             await loadTasks()
         } catch {

@@ -70,6 +70,15 @@ struct PlantCardView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+
+                Text(
+                    CareDueTextFormatter.lastWateredText(
+                        lastWatered: plant.lastWatered
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             .padding(.horizontal, 4)
         }

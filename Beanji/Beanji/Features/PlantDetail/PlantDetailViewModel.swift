@@ -18,6 +18,7 @@ enum PlantDetailMode {
 final class PlantDetailViewModel {
     private let repository: UserPlantRepository
     private let plantSpeciesProvider: PlantSpeciesProvider?
+    private let reminderScheduler: WateringReminderScheduling
     private let calendar: Calendar
 
     let mode: PlantDetailMode
@@ -27,16 +28,7 @@ final class PlantDetailViewModel {
     var onPlantDeleted: (() -> Void)?
     var onDidAddToMyPlants: (() -> Void)?
     var onPlantUpdated: (() -> Void)?
-    var showingEditSheet: Bool = false {
-        didSet {
-            if showingEditSheet && editViewModel == nil {
-                editViewModel = makeEditPlantViewModel()
-            }
-        }
-    }
     var editViewModel: EditPlantViewModel?
-    var showingDeleteAlert: Bool = false
-    var showingAddToMyPlantsAlert: Bool = false
     var errorMessage: String?
     var pendingCustomName: String = ""
     var didFinishAddToMyPlants: Bool = false
@@ -48,10 +40,14 @@ final class PlantDetailViewModel {
         plant: Plant,
         repository: UserPlantRepository,
         plantSpeciesProvider: PlantSpeciesProvider?,
+        reminderScheduler: WateringReminderScheduling? = nil,
         calendar: Calendar = .current
     ) {
         self.mode = .editablePlant(plant)
         self.repository = repository
+        // Without a scheduler (previews, tests) reminders stay in memory.
+        self.reminderScheduler = reminderScheduler
+            ?? InMemoryWateringReminderScheduler()
         self.plantSpeciesProvider = plantSpeciesProvider
         self.calendar = calendar
     }
@@ -64,13 +60,25 @@ final class PlantDetailViewModel {
     ) {
         self.mode = .readOnlySpecies(species)
         self.repository = repository
+        self.reminderScheduler = InMemoryWateringReminderScheduler()
         self.plantSpeciesProvider = plantSpeciesProvider
         self.calendar = calendar
     }
 
+    // Called before the edit sheet is presented; the sheet flag itself lives in the view.
+    func prepareEditSheet() {
+        if editViewModel == nil {
+            editViewModel = makeEditPlantViewModel()
+        }
+    }
+
     func makeEditPlantViewModel() -> EditPlantViewModel? {
         guard let plant = editablePlant else { return nil }
-        let editViewModel = EditPlantViewModel(plant: plant, repository: repository)
+        let editViewModel = EditPlantViewModel(
+            plant: plant,
+            repository: repository,
+            reminderScheduler: reminderScheduler
+        )
         editViewModel.onPlantUpdated = { [weak self] in
             self?.onPlantUpdated?()
         }
@@ -100,7 +108,6 @@ final class PlantDetailViewModel {
                 maintenance: plant.speciesInfo?.maintenance,
                 indoor: plant.speciesInfo?.indoor,
                 imageAssetName: plant.speciesInfo?.imageAssetName,
-                imageUrl: plant.speciesInfo?.imageUrl,
                 careLevel: plant.speciesInfo?.careLevel,
                 description: plant.speciesInfo?.speciesDescription,
             )
@@ -206,6 +213,14 @@ final class PlantDetailViewModel {
     var hasCarePlan: Bool {
         editablePlant != nil
     }
+    var lastWateredText: String? {
+        guard let plant = editablePlant else { return nil }
+        return CareDueTextFormatter.lastWateredText(
+            lastWatered: plant.lastWatered,
+            calendar: calendar
+        )
+    }
+
     var nextWateringDueText: String? {
         guard let plant = editablePlant else { return nil }
         let dueDate = plant.nextWateringDate(using: calendar)

@@ -44,4 +44,6 @@ The bundled catalog currently contains no third-party plant images. Future local
 
 ## Remote data
 
-Remote catalog enrichment is not part of the current default app flow. No responses from the Perenual API are included in the bundled catalog.
+The app does not load any remote data. Plant data comes from the bundled catalog.
+
+Photos you add to a plant are stored only on your device and are never uploaded.

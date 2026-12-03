@@ -60,7 +60,6 @@ struct SpeciesCardView: View {
         sunlight: nil,
         maintenance: nil,
         indoor: nil,
-        imageUrl: nil,
         careLevel: nil,
         description: nil,
     )

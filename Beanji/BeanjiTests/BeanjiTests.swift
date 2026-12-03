@@ -5,8 +5,10 @@
 //  Created by Eugenia Fanenstiel on 14.08.26.
 
 import Foundation
+import ImageIO
 import SwiftData
 import Testing
+import UIKit
 @testable import Beanji
 
 
@@ -30,7 +32,6 @@ struct BeanjiTests {
         )
         #expect(monstera?.careLevel == "Beginner friendly")
         #expect(monstera?.imageAssetName == nil)
-        #expect(monstera?.imageUrl == nil)
     }
 
     @Test
@@ -151,30 +152,6 @@ struct BeanjiTests {
         let restoredPlantCount = viewModel.filteredCatalogPlants.count
 
         #expect(restoredPlantCount == 3)
-    }
-
-    @Test
-    @MainActor
-    func enrichmentRequestsRemoteDataOnlyAfterExplicitSearch() async throws {
-        let remoteProvider = TrackingRemoteProvider()
-
-        let service = CatalogEnrichmentService(remoteProvider: remoteProvider)
-        let initialSearchCallCount = remoteProvider.searchCallCount
-        #expect(initialSearchCallCount == 0)
-
-        let results = try await service.searchPlants(matching: "Monstera")
-        let finalSearchCallCount = remoteProvider.searchCallCount
-
-        let receivedSearchQuery = remoteProvider.lastSearchQuery
-
-        let remoteResultCount = results.count
-
-        let firstRemoteResultName = results.first?.commonName
-
-        #expect(finalSearchCallCount == 1)
-        #expect(receivedSearchQuery == "Monstera")
-        #expect(remoteResultCount == 1)
-        #expect(firstRemoteResultName == "Remote Monstera")
     }
 
     @Test
@@ -964,36 +941,6 @@ private struct TestPlantCatalog: PlantCatalogRepository {
     }
 }
 
-private final class TrackingRemoteProvider: PlantSpeciesProvider {
-    private(set) var searchCallCount = 0
-    private(set) var lastSearchQuery: String?
-
-    func searchPlants(
-        matching query: String
-    ) async throws -> [PlantSpecies] {
-        searchCallCount += 1
-        lastSearchQuery = query
-
-        return [
-            makePlantSpecies(
-                id: 100,
-                commonName: "Remote Monstera",
-                scientificName: "Monstera deliciosa"
-            )
-        ]
-    }
-
-    func getPlantDetail(
-        id: Int
-    ) async throws -> PlantSpecies {
-        makePlantSpecies(
-            id: id,
-            commonName: "Remote Monstera",
-            scientificName: "Monstera deliciosa"
-        )
-    }
-}
-
 // Allows error-path tests to fail event loading without replacing repository behavior.
 @MainActor
 private final class ControlledCareEventRepository: CareEventRepository {
@@ -1039,7 +986,6 @@ private func makePlantSpecies(
         sunlight: nil,
         maintenance: nil,
         indoor: true,
-        imageUrl: nil,
         careLevel: nil,
         description: nil
     )
@@ -1089,6 +1035,274 @@ private func makeTestDate(
 }
 
 @MainActor
+struct PlantCareScheduleTests {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    private func date(_ day: Int, hour: Int = 12) -> Date {
+        calendar.date(
+            from: DateComponents(year: 2026, month: 3, day: day, hour: hour)
+        )!
+    }
+
+    @Test
+    func nextWateringDateAddsInterval() {
+        let plant = makeTestPlant(
+            name: "A",
+            lastWatered: date(1),
+            wateringIntervalDays: 4
+        )
+
+        #expect(plant.nextWateringDate(using: calendar) == date(5))
+    }
+
+    @Test
+    func daysUntilNextWateringIsNegativeWhenOverdue() {
+        let plant = makeTestPlant(
+            name: "A",
+            lastWatered: date(1),
+            wateringIntervalDays: 3
+        )
+
+        #expect(
+            plant.daysUntilNextWatering(
+                using: calendar,
+                referenceDate: date(6)
+            ) == -2
+        )
+        #expect(
+            plant.daysUntilNextWatering(
+                using: calendar,
+                referenceDate: date(4)
+            ) == 0
+        )
+    }
+
+    @Test
+    func daysUntilIgnoresTimeOfDay() {
+        let plant = makeTestPlant(
+            name: "A",
+            lastWatered: date(1, hour: 23),
+            wateringIntervalDays: 2
+        )
+
+        #expect(
+            plant.daysUntilNextWatering(
+                using: calendar,
+                referenceDate: date(2, hour: 1)
+            ) == 1
+        )
+    }
+
+    @Test
+    func fertilizingScheduleUsesItsOwnInterval() {
+        let plant = makeTestPlant(
+            name: "A",
+            lastWatered: date(1),
+            wateringIntervalDays: 3
+        )
+
+        #expect(plant.nextFertilizingDate(using: calendar) == date(31))
+        #expect(
+            plant.daysUntilNextFertilizing(
+                using: calendar,
+                referenceDate: date(1)
+            ) == 30
+        )
+    }
+
+    @Test
+    func careTaskUsesTheSameDayCalculationAsPlant() {
+        let plant = makeTestPlant(
+            name: "A",
+            lastWatered: date(1),
+            wateringIntervalDays: 3
+        )
+        let task = CareTask.watering(for: plant, using: calendar)
+
+        #expect(
+            task.daysUntilDue(referenceDate: date(6), using: calendar)
+                == plant.daysUntilNextWatering(
+                    using: calendar,
+                    referenceDate: date(6)
+                )
+        )
+        #expect(task.isOverdue(referenceDate: date(6), using: calendar))
+    }
+
+    @Test
+    func careDefaultsParseIntervals() {
+        func species(
+            watering: String? = nil,
+            frequency: String? = nil
+        ) -> PlantSpecies {
+            PlantSpecies(
+                speciesId: 1,
+                commonName: "X",
+                scientificName: "X x",
+                watering: watering,
+                wateringFrequency: frequency.map {
+                    WateringFrequency(unit: "days", value: $0)
+                },
+                sunlight: nil,
+                maintenance: nil,
+                indoor: nil,
+                imageAssetName: nil,
+                careLevel: nil,
+                description: nil
+            )
+        }
+
+        #expect(CareDefaults.wateringIntervalDays(for: species(frequency: "5")) == 5)
+        #expect(CareDefaults.wateringIntervalDays(for: species(frequency: "\"4-6\"")) == 4)
+        #expect(CareDefaults.wateringIntervalDays(for: species(frequency: "abc")) == 7)
+        #expect(CareDefaults.wateringIntervalDays(for: species(watering: "Frequent")) == 3)
+        #expect(CareDefaults.wateringIntervalDays(for: species(watering: "minimum")) == 10)
+        #expect(CareDefaults.wateringIntervalDays(for: species()) == 7)
+        #expect(CareDefaults.fertilizingIntervalDays == 30)
+    }
+}
+
+@MainActor
+@Test
+func lastWateredTextIsRelativeForTodayAndYesterday() {
+    let calendar = makeTestCalendar()
+    let now = makeTestDate(year: 2026, month: 8, day: 20, using: calendar)
+    let yesterday = makeTestDate(year: 2026, month: 8, day: 19, using: calendar)
+    let earlier = makeTestDate(year: 2026, month: 8, day: 10, using: calendar)
+
+    #expect(
+        CareDueTextFormatter.lastWateredText(
+            lastWatered: now,
+            now: now,
+            calendar: calendar
+        ) == String(localized: "Last watered today")
+    )
+    #expect(
+        CareDueTextFormatter.lastWateredText(
+            lastWatered: yesterday,
+            now: now,
+            calendar: calendar
+        ) == String(localized: "Last watered yesterday")
+    )
+    #expect(
+        CareDueTextFormatter.lastWateredText(
+            lastWatered: earlier,
+            now: now,
+            calendar: calendar
+        ) == LocalizedText.format(
+            "Last watered %@",
+            earlier.formatted(.dateTime.day().month(.abbreviated))
+        )
+    )
+}
+
+@MainActor
+@Test
+func detailViewModelShowsLastWateredOnlyForOwnPlants() {
+    let calendar = makeTestCalendar()
+    let now = Date()
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: now,
+        wateringIntervalDays: 7
+    )
+    let viewModel = PlantDetailViewModel(
+        plant: plant,
+        repository: InMemoryUserPlantRepository(),
+        plantSpeciesProvider: nil,
+        calendar: calendar
+    )
+
+    #expect(viewModel.lastWateredText != nil)
+}
+
+@MainActor
+@Test
+func addPlantLimitsNameLocationAndNotes() {
+    let viewModel = AddPlantViewModel(repository: InMemoryUserPlantRepository())
+
+    viewModel.name = String(repeating: "n", count: 80)
+    viewModel.location = String(repeating: "l", count: 80)
+    viewModel.notes = String(repeating: "t", count: 700)
+
+    #expect(viewModel.name.count == 50)
+    #expect(viewModel.location.count == 50)
+    #expect(viewModel.notes.count == 500)
+}
+
+@MainActor
+@Test
+func editPlantLimitsNameLocationAndNotes() {
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+    let viewModel = EditPlantViewModel(
+        plant: plant,
+        repository: InMemoryUserPlantRepository()
+    )
+
+    viewModel.name = String(repeating: "n", count: 80)
+    viewModel.location = String(repeating: "l", count: 80)
+    viewModel.notes = String(repeating: "t", count: 700)
+
+    #expect(viewModel.name.count == 50)
+    #expect(viewModel.location.count == 50)
+    #expect(viewModel.notes.count == 500)
+}
+
+@MainActor
+@Test
+func addPlantSaveStoresLimitedValues() {
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = []
+    let viewModel = AddPlantViewModel(repository: repository)
+
+    viewModel.name = String(repeating: "n", count: 80)
+    viewModel.speciesName = "Nephrolepis exaltata"
+    viewModel.location = String(repeating: "l", count: 80)
+    viewModel.notes = String(repeating: "t", count: 700)
+
+    let didSave = viewModel.save()
+    let savedPlant = repository.mockPlants.first
+
+    #expect(didSave)
+    #expect(savedPlant?.name.count == 50)
+    #expect(savedPlant?.location?.count == 50)
+    #expect(savedPlant?.notes?.count == 500)
+}
+
+@MainActor
+@Test
+func editPlantSaveCutsOverlongStoredValues() {
+    let plant = makeTestPlant(
+        name: String(repeating: "n", count: 80),
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+    plant.location = String(repeating: "l", count: 80)
+    plant.notes = String(repeating: "t", count: 700)
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = [plant]
+    let viewModel = EditPlantViewModel(
+        plant: plant,
+        repository: repository
+    )
+
+    let didSave = viewModel.save()
+
+    #expect(didSave)
+    #expect(plant.name.count == 50)
+    #expect(plant.location?.count == 50)
+    #expect(plant.notes?.count == 500)
+}
+
+@MainActor
 private func makeTestPlant(
     name: String,
     lastWatered: Date,
@@ -1103,4 +1317,444 @@ private func makeTestPlant(
         fertilizingIntervalDays: 30,
         createdAt: lastWatered
     )
+}
+
+// Builds a JPEG with EXIF and GPS metadata so tests can check that processing drops it.
+private func makeJPEGWithGPS(width: Int, height: Int) -> Data {
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(
+        size: CGSize(width: width, height: height),
+        format: format
+    ).image { context in
+        UIColor.green.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    }
+
+    let output = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(
+        output,
+        "public.jpeg" as CFString,
+        1,
+        nil
+    )!
+    let metadata: [CFString: Any] = [
+        kCGImagePropertyGPSDictionary: [
+            kCGImagePropertyGPSLatitude: 48.78,
+            kCGImagePropertyGPSLatitudeRef: "N",
+            kCGImagePropertyGPSLongitude: 9.18,
+            kCGImagePropertyGPSLongitudeRef: "E",
+        ],
+        kCGImagePropertyExifDictionary: [
+            kCGImagePropertyExifUserComment: "secret",
+        ],
+    ]
+    CGImageDestinationAddImage(destination, image.cgImage!, metadata as CFDictionary)
+    CGImageDestinationFinalize(destination)
+    return output as Data
+}
+
+@Test
+func photoProcessorShrinksLargeImageToMaxEdge() throws {
+    let input = makeJPEGWithGPS(width: 3000, height: 1500)
+
+    let output = try PlantPhotoProcessor.process(input)
+    let result = try #require(UIImage(data: output))
+
+    #expect(max(result.size.width, result.size.height) == 1024)
+    #expect(result.size.width == 1024)
+    #expect(result.size.height == 512)
+    #expect(output.count <= PlantPhotoProcessor.maxByteCount)
+}
+
+@Test
+func photoProcessorKeepsSmallImageSize() throws {
+    let input = makeJPEGWithGPS(width: 400, height: 300)
+
+    let output = try PlantPhotoProcessor.process(input)
+    let result = try #require(UIImage(data: output))
+
+    #expect(result.size.width == 400)
+    #expect(result.size.height == 300)
+}
+
+@Test
+func photoProcessorOutputIsJPEG() throws {
+    let output = try PlantPhotoProcessor.process(
+        makeJPEGWithGPS(width: 200, height: 200)
+    )
+    let source = try #require(CGImageSourceCreateWithData(output as CFData, nil))
+
+    #expect(CGImageSourceGetType(source) as String? == "public.jpeg")
+    #expect(output.starts(with: [0xFF, 0xD8]))
+}
+
+@Test
+func photoProcessorRemovesGPSAndExifMetadata() throws {
+    let input = makeJPEGWithGPS(width: 600, height: 400)
+    let inputSource = try #require(CGImageSourceCreateWithData(input as CFData, nil))
+    let inputProperties = try #require(
+        CGImageSourceCopyPropertiesAtIndex(inputSource, 0, nil) as? [CFString: Any]
+    )
+    #expect(inputProperties[kCGImagePropertyGPSDictionary] != nil)
+
+    let output = try PlantPhotoProcessor.process(input)
+    let source = try #require(CGImageSourceCreateWithData(output as CFData, nil))
+    let properties = try #require(
+        CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    )
+
+    #expect(properties[kCGImagePropertyGPSDictionary] == nil)
+    let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
+    #expect(exif?[kCGImagePropertyExifUserComment] == nil)
+}
+
+@Test
+func photoProcessorRejectsInvalidData() {
+    #expect(throws: PlantPhotoProcessor.PhotoError.invalidImage) {
+        try PlantPhotoProcessor.process(Data([0x00, 0x01, 0x02]))
+    }
+}
+
+@MainActor
+@Test
+func addPlantViewModelStoresProcessedPhoto() throws {
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = []
+    let viewModel = AddPlantViewModel(repository: repository)
+    viewModel.name = "Fern"
+    viewModel.speciesName = "Nephrolepis exaltata"
+
+    viewModel.setPhoto(from: makeJPEGWithGPS(width: 2000, height: 2000))
+    let didSave = viewModel.save()
+
+    let stored = try #require(repository.mockPlants.first?.photoData)
+    let image = try #require(UIImage(data: stored))
+    #expect(didSave)
+    #expect(image.size.width == 1024)
+}
+
+@MainActor
+@Test
+func addPlantViewModelInvalidPhotoSetsErrorAndKeepsNoPhoto() {
+    let viewModel = AddPlantViewModel(repository: InMemoryUserPlantRepository())
+
+    viewModel.setPhoto(from: Data([0x00, 0x01]))
+
+    #expect(viewModel.photoData == nil)
+    #expect(viewModel.errorMessage != nil)
+}
+
+@MainActor
+@Test
+func editPlantViewModelRemovesPhotoOnSave() {
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+    plant.photoData = Data([0xFF, 0xD8])
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = [plant]
+    let viewModel = EditPlantViewModel(plant: plant, repository: repository)
+
+    viewModel.removePhoto()
+    let didSave = viewModel.save()
+
+    #expect(didSave)
+    #expect(plant.photoData == nil)
+}
+
+@MainActor
+@Test
+func editPlantViewModelCancelKeepsStoredPhoto() {
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+    plant.photoData = Data([0xFF, 0xD8])
+    let viewModel = EditPlantViewModel(
+        plant: plant,
+        repository: InMemoryUserPlantRepository()
+    )
+
+    viewModel.removePhoto()
+
+    #expect(plant.photoData != nil)
+}
+
+// MARK: - Watering reminders
+
+private func reminderCalendar() -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    return calendar
+}
+
+private func reminderDate(
+    _ day: Int,
+    hour: Int,
+    month: Int = 8,
+    using calendar: Calendar
+) -> Date {
+    calendar.date(
+        from: DateComponents(year: 2026, month: month, day: day, hour: hour)
+    )!
+}
+
+@MainActor
+@Test
+func plantRemindersAreOffByDefault() {
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+
+    #expect(plant.remindersEnabled == false)
+    #expect(WateringReminderPlanner.request(for: plant) == nil)
+}
+
+@MainActor
+@Test
+func reminderFiresAtNineOnDueDayWithOnlyThePlantName() throws {
+    let calendar = reminderCalendar()
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: reminderDate(10, hour: 12, using: calendar),
+        wateringIntervalDays: 3
+    )
+    plant.notes = "secret note"
+    plant.remindersEnabled = true
+
+    let request = try #require(
+        WateringReminderPlanner.request(
+            for: plant,
+            now: reminderDate(11, hour: 12, using: calendar),
+            calendar: calendar
+        )
+    )
+
+    #expect(request.fireDate == reminderDate(13, hour: 9, using: calendar))
+    #expect(request.plantID == plant.id)
+    #expect(request.plantName == "Fern")
+}
+
+@MainActor
+@Test
+func overdueReminderFiresAtTheNextNineInTheFuture() throws {
+    let calendar = reminderCalendar()
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: reminderDate(1, hour: 12, using: calendar),
+        wateringIntervalDays: 3
+    )
+    plant.remindersEnabled = true
+
+    let afterNine = try #require(
+        WateringReminderPlanner.request(
+            for: plant,
+            now: reminderDate(10, hour: 10, using: calendar),
+            calendar: calendar
+        )
+    )
+    let beforeNine = try #require(
+        WateringReminderPlanner.request(
+            for: plant,
+            now: reminderDate(10, hour: 7, using: calendar),
+            calendar: calendar
+        )
+    )
+
+    #expect(afterNine.fireDate == reminderDate(11, hour: 9, using: calendar))
+    #expect(beforeNine.fireDate == reminderDate(10, hour: 9, using: calendar))
+}
+
+@MainActor
+@Test
+func switchingRemindersOnAsksForPermissionAndDenialShowsAHint() async {
+    let scheduler = InMemoryWateringReminderScheduler(isAuthorized: false)
+    let viewModel = AddPlantViewModel(
+        repository: InMemoryUserPlantRepository(),
+        reminderScheduler: scheduler
+    )
+
+    #expect(scheduler.authorizationRequestCount == 0)
+
+    await viewModel.setRemindersEnabled(true)
+
+    #expect(scheduler.authorizationRequestCount == 1)
+    #expect(viewModel.remindersEnabled == false)
+    #expect(viewModel.errorMessage != nil)
+
+    scheduler.isAuthorized = true
+    viewModel.errorMessage = nil
+    await viewModel.setRemindersEnabled(true)
+    await viewModel.setRemindersEnabled(false)
+
+    #expect(scheduler.authorizationRequestCount == 2)
+    #expect(viewModel.remindersEnabled == false)
+    #expect(viewModel.errorMessage == nil)
+}
+
+@MainActor
+@Test
+func addPlantSchedulesReminderOnlyWhenEnabled() async throws {
+    let scheduler = InMemoryWateringReminderScheduler()
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = []
+
+    let withoutReminder = AddPlantViewModel(
+        repository: repository,
+        reminderScheduler: scheduler
+    )
+    withoutReminder.name = "Fern"
+    withoutReminder.speciesName = "Nephrolepis"
+    #expect(withoutReminder.save())
+    #expect(scheduler.scheduled.isEmpty)
+
+    let withReminder = AddPlantViewModel(
+        repository: repository,
+        reminderScheduler: scheduler
+    )
+    withReminder.name = "Ficus"
+    withReminder.speciesName = "Ficus elastica"
+    await withReminder.setRemindersEnabled(true)
+    #expect(withReminder.save())
+
+    let saved = try #require(repository.mockPlants.first { $0.name == "Ficus" })
+    #expect(saved.remindersEnabled)
+    #expect(scheduler.scheduled.count == 1)
+    #expect(scheduler.scheduled[saved.id]?.plantName == "Ficus")
+}
+
+@MainActor
+@Test
+func editPlantReschedulesAndRemovesReminder() async throws {
+    let calendar = Calendar.current
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: calendar.date(
+            from: DateComponents(year: 2100, month: 1, day: 1, hour: 12)
+        )!,
+        wateringIntervalDays: 7
+    )
+    plant.remindersEnabled = true
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = [plant]
+    let scheduler = InMemoryWateringReminderScheduler()
+    let viewModel = EditPlantViewModel(
+        plant: plant,
+        repository: repository,
+        reminderScheduler: scheduler
+    )
+
+    viewModel.wateringIntervalDays = 3
+    #expect(viewModel.save())
+
+    let expected = calendar.date(
+        from: DateComponents(year: 2100, month: 1, day: 4, hour: 9)
+    )!
+    #expect(scheduler.scheduled[plant.id]?.fireDate == expected)
+
+    await viewModel.setRemindersEnabled(false)
+    #expect(viewModel.save())
+    #expect(plant.remindersEnabled == false)
+    #expect(scheduler.scheduled[plant.id] == nil)
+}
+
+@MainActor
+@Test
+func completingWateringMovesTheReminderToTheNewDueDate() async throws {
+    let calendar = reminderCalendar()
+    let now = reminderDate(18, hour: 12, using: calendar)
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: reminderDate(10, hour: 12, using: calendar),
+        wateringIntervalDays: 3
+    )
+    plant.remindersEnabled = true
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = [plant]
+    let scheduler = InMemoryWateringReminderScheduler()
+    let viewModel = CareTasksViewModel(
+        repository: repository,
+        careEventRepository: InMemoryCareEventRepository(),
+        reminderScheduler: scheduler,
+        calendar: calendar,
+        now: { now }
+    )
+
+    await viewModel.loadTasks()
+    let task = try #require(viewModel.openTasks.first)
+    await viewModel.complete(task)
+
+    #expect(
+        scheduler.scheduled[plant.id]?.fireDate
+            == reminderDate(21, hour: 9, using: calendar)
+    )
+}
+
+@MainActor
+@Test
+func deletingAPlantRemovesItsReminder() async throws {
+    let plant = makeTestPlant(
+        name: "Fern",
+        lastWatered: Date(),
+        wateringIntervalDays: 7
+    )
+    plant.remindersEnabled = true
+    let repository = InMemoryUserPlantRepository()
+    repository.mockPlants = [plant]
+    let scheduler = InMemoryWateringReminderScheduler()
+    scheduler.schedule(try #require(WateringReminderPlanner.request(for: plant)))
+    let viewModel = AllPlantsViewModel(
+        catalogService: TestPlantCatalog(),
+        repository: repository,
+        reminderScheduler: scheduler
+    )
+
+    await viewModel.deletePlant(plant)
+
+    #expect(scheduler.scheduled.isEmpty)
+}
+
+@MainActor
+@Test
+func reconcileKeepsOnlyTheSixtyFourNextRemindersAndDropsStaleOnes() async {
+    let calendar = reminderCalendar()
+    let now = reminderDate(1, hour: 8, month: 1, using: calendar)
+    let plants = (0 ..< 70).map { index -> Plant in
+        let plant = makeTestPlant(
+            name: "Plant \(index)",
+            lastWatered: now,
+            wateringIntervalDays: index + 1
+        )
+        plant.remindersEnabled = true
+        return plant
+    }
+    let switchedOff = makeTestPlant(
+        name: "Off",
+        lastWatered: now,
+        wateringIntervalDays: 1
+    )
+    let scheduler = InMemoryWateringReminderScheduler()
+    let staleID = UUID()
+    scheduler.schedule(
+        WateringReminderRequest(plantID: staleID, plantName: "Old", fireDate: now)
+    )
+
+    await WateringReminderPlanner.reconcile(
+        plants: plants + [switchedOff],
+        with: scheduler,
+        now: now,
+        calendar: calendar
+    )
+
+    #expect(scheduler.scheduled.count == 64)
+    #expect(scheduler.scheduled[staleID] == nil)
+    #expect(scheduler.scheduled[switchedOff.id] == nil)
+    #expect(scheduler.scheduled[plants[63].id] != nil)
+    #expect(scheduler.scheduled[plants[64].id] == nil)
 }

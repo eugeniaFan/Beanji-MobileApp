@@ -27,6 +27,7 @@ enum PlantListPage: Int, CaseIterable, Identifiable, Hashable {
 final class AllPlantsViewModel {
     private let catalogService: PlantCatalogRepository
     private let repository: UserPlantRepository
+    private let reminderScheduler: WateringReminderScheduling
 
     // MARK: - State
     var myPlants: [Plant] = []
@@ -45,16 +46,21 @@ final class AllPlantsViewModel {
 
     init(
         catalogService: PlantCatalogRepository,
-        repository: UserPlantRepository
+        repository: UserPlantRepository,
+        reminderScheduler: WateringReminderScheduling? = nil
     ) {
         self.catalogService = catalogService
         self.repository = repository
+        // Without a scheduler (previews, tests) reminders stay in memory.
+        self.reminderScheduler = reminderScheduler
+            ?? InMemoryWateringReminderScheduler()
     }
 
     // Connects a successful manual save to the existing My Plants reload path.
     func makeAddPlantViewModel() -> AddPlantViewModel {
         let addPlantViewModel = AddPlantViewModel(
-            repository: repository
+            repository: repository,
+            reminderScheduler: reminderScheduler
         )
         addPlantViewModel.onPlantSaved = { [weak self] in
             Task {
@@ -72,9 +78,14 @@ final class AllPlantsViewModel {
         let detailViewModel = PlantDetailViewModel(
             plant: plant,
             repository: repository,
-            plantSpeciesProvider: catalogService
+            plantSpeciesProvider: catalogService,
+            reminderScheduler: reminderScheduler
         )
-        detailViewModel.onPlantDeleted = onPlantDeleted
+        let plantID = plant.id
+        detailViewModel.onPlantDeleted = { [reminderScheduler] in
+            reminderScheduler.cancel(plantID: plantID)
+            onPlantDeleted?()
+        }
         detailViewModel.onPlantUpdated = { [weak self] in
             Task { await self?.loadMyPlants() }
         }
@@ -147,7 +158,9 @@ final class AllPlantsViewModel {
     func deletePlant(_ plant: Plant) async {
         isLoading = true
         do {
+            let plantID = plant.id
             try repository.deletePlant(plant)
+            reminderScheduler.cancel(plantID: plantID)
             myPlants.removeAll { $0.id == plant.id }
             errorMessage = nil
         } catch {

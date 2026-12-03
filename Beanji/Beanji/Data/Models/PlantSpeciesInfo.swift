@@ -21,7 +21,6 @@ final class PlantSpeciesInfo: Identifiable, Hashable {
     var maintenance: String?
     var indoor: Bool?
     var imageAssetName: String?
-    var imageUrl: String?
     var careLevel: String?
     var speciesDescription: String?
     var lastRefreshAt = Date()
@@ -39,7 +38,6 @@ final class PlantSpeciesInfo: Identifiable, Hashable {
         self.maintenance = species.maintenance
         self.indoor = species.indoor
         self.imageAssetName = species.imageAssetName
-        self.imageUrl = species.imageUrl
         self.careLevel = species.careLevel
         self.speciesDescription = species.description
         self.lastRefreshAt = Date()
@@ -54,7 +52,6 @@ final class PlantSpeciesInfo: Identifiable, Hashable {
         maintenance = species.maintenance
         indoor = species.indoor
         imageAssetName = species.imageAssetName
-        imageUrl = species.imageUrl
         careLevel = species.careLevel
         speciesDescription = species.description
         lastRefreshAt = Date()  

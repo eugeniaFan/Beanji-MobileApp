@@ -12,6 +12,9 @@ struct PlantDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var isDescriptionExpanded = false
+    @State private var showingEditSheet = false
+    @State private var showingDeleteAlert = false
+    @State private var showingAddToMyPlantsAlert = false
     var body: some View {
         @Bindable var bindableViewModel = viewModel
         ScrollView {
@@ -48,7 +51,7 @@ struct PlantDetailView: View {
             }
             .padding(.horizontal, 20)
         }
-        .sheet(isPresented: $bindableViewModel.showingEditSheet, onDismiss: {
+        .sheet(isPresented: $showingEditSheet, onDismiss: {
             self.viewModel.editViewModel = nil
         }) {
             if let editVM = self.viewModel.editViewModel {
@@ -57,7 +60,7 @@ struct PlantDetailView: View {
                 Text("Editing is unavailable.")
             }
         }
-        .alert("Delete plant?", isPresented: $bindableViewModel.showingDeleteAlert) {
+        .alert("Delete plant?", isPresented: $showingDeleteAlert) {
             Button("Delete", role: .destructive) {
                 Task {
                     let didDelete = await viewModel.deletePlant()
@@ -76,7 +79,7 @@ struct PlantDetailView: View {
                 )
             )
         }
-        .alert("Add to My Plants", isPresented: $bindableViewModel.showingAddToMyPlantsAlert) {
+        .alert("Add to My Plants", isPresented: $showingAddToMyPlantsAlert) {
             TextField("Custom name (optional)", text: $bindableViewModel.pendingCustomName)
             Button("Add") {
                 Task {
@@ -171,25 +174,6 @@ struct PlantDetailView: View {
                 .resizable()
                 .scaledToFill()
         }
-        else if let imageUrl = viewModel.species.imageUrl,
-            let url = URL(string: imageUrl)
-        {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .empty:
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .failure:
-                    placeholderGradient
-                @unknown default:
-                    placeholderGradient
-                }
-            }
-        }
         else {
             placeholderGradient
         }
@@ -225,19 +209,20 @@ struct PlantDetailView: View {
         Menu {
             if viewModel.canEdit {
                 Button {
-                    viewModel.showingEditSheet = true
+                    viewModel.prepareEditSheet()
+                    showingEditSheet = true
                 } label: {
                     Label("Edit", systemImage: "pencil")
                 }
                 Button(role: .destructive) {
-                    viewModel.showingDeleteAlert = true
+                    showingDeleteAlert = true
                 } label: {
                     Label("Delete", systemImage: "trash")
                 }
             }
             else if viewModel.canAddToMyPlants {
                 Button {
-                    viewModel.showingAddToMyPlantsAlert = true
+                    showingAddToMyPlantsAlert = true
                 } label: {
                     Label("Add to My Plants", systemImage: "plus")
                 }
@@ -352,6 +337,13 @@ struct PlantDetailView: View {
                 .font(.headline)
 
             VStack(spacing: 12) {
+                PlanTile(
+                    icon: "clock.arrow.circlepath",
+                    color: .teal,
+                    title: String(localized: "Last Watered"),
+                    value: viewModel.lastWateredText
+                        ?? String(localized: "Unknown")
+                )
                 PlanTile(
                     icon: "calendar",
                     color: .blue,

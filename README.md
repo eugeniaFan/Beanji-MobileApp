@@ -12,7 +12,7 @@
 Beanji is a local-first iOS plant-care application for people who want a simple overview of their plants and recurring care routines. It combines an offline plant catalog with personal care schedules and persistent watering history.
 
 > **Project status: Archived – portfolio project.**
-> Beanji is no longer in active development. This repository is published as a portfolio piece to show architecture, testing, and code quality. No further features, fixes, or releases are planned. The catalog is intentionally limited to three example plants.
+> Beanji is no longer in active development. This repository is published as a portfolio piece to show architecture, testing, and code quality. v1.1.0 is the last update; nothing more is planned after it. The catalog is intentionally limited to three example plants.
 
 
 ## Features
@@ -22,6 +22,10 @@ Beanji is a local-first iOS plant-care application for people who want a simple 
 - Edit plant details and individual watering and fertilizing intervals.
 - Select a day in the weekly calendar to view upcoming watering tasks, while Today keeps overdue, due-today, and completed tasks together.
 - Persist completed watering actions and automatically recalculate the next due date.
+- Add your own photo to a plant. It is scaled to at most 1024 px and re-encoded as JPEG, which removes EXIF data such as the GPS location.
+- Get a local notification as a watering reminder.
+- See when each plant was last watered, on the plant card and in the detail view.
+- Name and location are limited to 50 characters, notes to 500.
 
 Beanji works offline and does not require an account, backend, or API key.
 
@@ -52,7 +56,6 @@ Key architectural decisions:
 - In-memory repository implementations support previews and focused tests.
 - Shared domain logic calculates watering and fertilizing schedules independently from SwiftUI.
 - Completing a watering task updates the plant and persists a care event in one repository operation.
-- Optional remote enrichment remains isolated and is not part of the app flow.
 
 Personal plants and completed care events are stored locally with SwiftData. The bundled `houseplants.json` catalog uses a Beanji-specific schema and is decoded and validated before its entries reach the UI.
 
@@ -80,7 +83,7 @@ No additional configuration is required.
 The unit test suite covers:
 
 - Bundled catalog decoding, validation, and metadata mapping
-- Local search and explicit remote-enrichment behavior
+- Local catalog search
 - Manual plant creation, editing, and catalog-specific detail behavior
 - Watering and fertilizing schedule calculations
 - Care-calendar day selection, empty states, completion, and error handling
@@ -88,17 +91,13 @@ The unit test suite covers:
 
 UI coverage includes launch checks, launch performance measurement, and one focused manual Add Plant flow.
 
-Run the complete test suite in Xcode with `Command + U`, or use an installed simulator:
+Run the complete test suite in Xcode with `Command + U`, or run the same checks as CI:
 
 ```bash
-xcodebuild \
-  -project Beanji/Beanji.xcodeproj \
-  -scheme Beanji \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  test
+bash scripts/verify.sh
 ```
 
-Replace the simulator name with one available in the local Xcode installation.
+This runs the static checks and then `xcodebuild test` on an iPhone simulator without signing. `bash scripts/verify.sh --static` runs only the static checks and needs no Xcode. The GitHub Actions workflow `.github/workflows/ios-tests.yml` runs the same script on macOS for every commit to `main` and on manual runs.
 
 ## Localization and accessibility
 
@@ -109,6 +108,8 @@ Key icon-only controls and combined care information include localized accessibi
 ## Privacy
 
 Beanji stores personal plant and care data locally on the device. It does not require an account or backend and does not transmit personal plant data.
+
+Watering reminders are local notifications scheduled on the device; nothing is sent to a server. Photos you add stay on the device, and EXIF metadata (including location) is removed before they are stored. The photo picker needs no photo library permission.
 
 ## License
 
